@@ -69,6 +69,43 @@ func TestCompileErrors(t *testing.T) {
 	}
 }
 
+func TestLeadingCloseBracketInRange(t *testing.T) {
+	cases := []struct {
+		pat  string
+		str  string
+		want bool
+	}{
+		{pat: "[]]", str: "]", want: true},
+		{pat: "[]]", str: "a", want: false},
+		{pat: "[]a]", str: "]", want: true},
+		{pat: "[]a]", str: "a", want: true},
+		{pat: "[]a]", str: "b", want: false},
+		{pat: "[!]]", str: "]", want: false},
+		{pat: "[!]]", str: "a", want: true},
+		{pat: "[!]a]", str: "]", want: false},
+		{pat: "[!]a]", str: "a", want: false},
+		{pat: "[!]a]", str: "b", want: true},
+		{pat: "[]-a]", str: "]", want: true},
+		{pat: "[]-a]", str: "_", want: true},
+		{pat: "[]-a]", str: "a", want: true},
+		{pat: "[]-a]", str: "b", want: false},
+	}
+	for _, tc := range cases {
+		g, err := Compile(tc.pat)
+		if err != nil {
+			t.Fatalf("Compile(%q) returned unexpected error: %v", tc.pat, err)
+		}
+		if got := g.Match(tc.str); got != tc.want {
+			t.Errorf("Compile(%q).Match(%q) = %v, want %v", tc.pat, tc.str, got, tc.want)
+		}
+	}
+	for _, bad := range []string{"[]", "[!]"} {
+		if _, err := Compile(bad); err == nil {
+			t.Errorf("Compile(%q) succeeded, want syntax error for unclosed range", bad)
+		}
+	}
+}
+
 func TestPatternMatch(t *testing.T) {
 	for i, test := range []struct {
 		sep []rune
