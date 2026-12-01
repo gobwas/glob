@@ -340,6 +340,14 @@ func (l *Lexer) fetchRange() {
 			continue
 		}
 
+		if r == char_range_close {
+			// POSIX character classes treat a leading ']' immediately after '[' or '[!'
+			// as a literal member rather than closing an empty class.
+			l.fetchTextWithPrefix([]rune{char_range_close}, []rune{char_range_close})
+			wantClose = true
+			continue
+		}
+
 		l.unread() // unread first peek and fetch as text
 		l.fetchText([]rune{char_range_close})
 		wantClose = true
@@ -347,7 +355,11 @@ func (l *Lexer) fetchRange() {
 }
 
 func (l *Lexer) fetchText(breakers []rune) {
-	var data []rune
+	l.fetchTextWithPrefix(breakers, nil)
+}
+
+func (l *Lexer) fetchTextWithPrefix(breakers []rune, prefix []rune) {
+	data := append([]rune(nil), prefix...)
 	var escaped bool
 
 reading:
