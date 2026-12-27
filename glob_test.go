@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"path/filepath"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -723,25 +723,26 @@ func TestPatternMatch(t *testing.T) {
 			}
 		})
 		if len(test.sep) == 0 && !strings.ContainsAny(test.pat, "{}") {
-			// NOTE: filepath.Match doesn't support `{}`.
-			t.Run("filepath"+suffix, func(t *testing.T) {
-				// NOTE: filepath.Match negates a character class with `^`
+			// Use path.Match for consistent backslash escaping on every OS.
+			// It does not support `{}`.
+			t.Run("path"+suffix, func(t *testing.T) {
+				// NOTE: path.Match negates a character class with `^`
 				// instead of `!`.
 				pat := strings.ReplaceAll(test.pat, "[!", "[^")
 				start := time.Now()
-				result, err := filepath.Match(pat, test.str)
+				result, err := path.Match(pat, test.str)
 				latency := time.Since(start)
 				t.Logf(
-					"[filepath] pattern=%#q fixture=%#q result=%t want=%t latency=%.4fms",
+					"[path] pattern=%#q fixture=%#q result=%t want=%t latency=%.4fms",
 					test.pat, test.str, result, test.exp,
 					latency.Seconds()*1000,
 				)
 				if err != nil {
-					t.Errorf("filepath.Match(%q) failed: %v", test.pat, err)
+					t.Errorf("path.Match(%q) failed: %v", test.pat, err)
 				}
 				if result != test.exp {
 					t.Errorf(
-						"filepath.Match(%q, %q) = %t; test expects %t",
+						"path.Match(%q, %q) = %t; test expects %t",
 						test.pat, test.str, result, test.exp,
 					)
 				}
