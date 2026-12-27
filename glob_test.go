@@ -762,6 +762,14 @@ func TestQuoteMeta(t *testing.T) {
 		out string
 	}{
 		{
+			in:  "reports/東京-2026,01.csv",
+			out: "reports/東京-2026,01.csv",
+		},
+		{
+			in:  "reports/東京[1].csv",
+			out: `reports/東京\[1\].csv`,
+		},
+		{
 			in:  `[foo*]`,
 			out: `\[foo\*\]`,
 		},
@@ -785,6 +793,21 @@ func TestQuoteMeta(t *testing.T) {
 		if _, err := Compile(act); err != nil {
 			t.Errorf("#%d _, err := Compile(QuoteMeta(%q) = %q); err = %q", id, test.in, act, err)
 		}
+	}
+}
+
+func BenchmarkQuoteMeta(b *testing.B) {
+	for _, test := range []struct{ name, input string }{
+		{"literal", "reports/2026/quarter-1/summary.csv"},
+		{"sparse", "reports/2026/quarter-1/summary[1].csv"},
+		{"dense", `**/{foo,bar}/[a-z]*.???`},
+	} {
+		b.Run(test.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				QuoteMeta(test.input)
+			}
+		})
 	}
 }
 

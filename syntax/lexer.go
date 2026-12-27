@@ -3,7 +3,6 @@
 package syntax
 
 import (
-	"bytes"
 	"fmt"
 	"slices"
 	"unicode/utf8"
@@ -110,21 +109,21 @@ const (
 	char_range_between = '-'
 )
 
-var specials = []byte{
-	char_any,
-	char_single,
-	char_escape,
-	char_range_open,
-	char_range_close,
-	char_terms_open,
-	char_terms_close,
+var specials = [256]bool{
+	char_any:         true,
+	char_single:      true,
+	char_escape:      true,
+	char_range_open:  true,
+	char_range_close: true,
+	char_terms_open:  true,
+	char_terms_close: true,
 }
 
 // IsSpecial reports whether c is a glob meta character, that is, one that
 // [glob.QuoteMeta] escapes. Note that `,`, `!` and `-` are not among them:
 // they are special only inside `{...}` and `[...]` respectively, which are.
 func IsSpecial(c byte) bool {
-	return bytes.IndexByte(specials, c) != -1
+	return specials[c]
 }
 
 type tokens []Token

@@ -2,6 +2,7 @@ package glob
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/gobwas/glob/internal/debug"
 	"github.com/gobwas/glob/syntax"
@@ -183,17 +184,24 @@ type Compiler struct {
 // Characters that are special only in a particular context, such as `,` inside
 // `{...}` or `-` and `!` inside `[...]`, are not escaped.
 func QuoteMeta(s string) string {
-	// 2 is a pessimistic way of allocating an extra byte per each byte in s.
-	b := make([]byte, 2*len(s))
-	j := 0
 	// A byte loop is correct here because all meta characters are ASCII.
+	n := 0
 	for i := range len(s) {
 		if syntax.IsSpecial(s[i]) {
-			b[j] = '\\'
-			j++
+			n++
 		}
-		b[j] = s[i]
-		j++
 	}
-	return string(b[0:j])
+	if n == 0 {
+		return s
+	}
+
+	var b strings.Builder
+	b.Grow(len(s) + n)
+	for i := range len(s) {
+		if syntax.IsSpecial(s[i]) {
+			b.WriteByte('\\')
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
 }
