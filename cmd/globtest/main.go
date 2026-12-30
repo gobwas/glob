@@ -41,9 +41,21 @@ func benchString(r testing.BenchmarkResult) string {
 //	{a,b
 //	----^ unclosed `{`
 func pointAt(pattern string, err *glob.SyntaxError) string {
-	// The offset is in bytes, while the pointer is drawn in columns.
-	col := utf8.RuneCountInString(pattern[:min(err.Offset, len(pattern))])
-	return fmt.Sprintf("%s\n%s^ %s\n\n", pattern, strings.Repeat("-", col), err.Reason)
+	offset := min(err.Offset, len(pattern))
+	start := strings.LastIndexByte(pattern[:offset], '\n') + 1
+	end := len(pattern)
+	if i := strings.IndexByte(pattern[offset:], '\n'); i >= 0 {
+		end = offset + i
+	}
+
+	// Use one dash per rune on the error line, preserving tab stops.
+	marker := strings.Map(func(r rune) rune {
+		if r == '\t' {
+			return r
+		}
+		return '-'
+	}, pattern[start:offset])
+	return fmt.Sprintf("%s\n%s^ %s%s\n\n", pattern[:end], marker, err.Reason, pattern[end:])
 }
 
 func main() {
