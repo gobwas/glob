@@ -560,11 +560,20 @@ func (m *starMatcher) reach(s string) int {
 // storeSkip stores the restart point at the next occurrence of the m.Next
 // literal instead of the next rune.
 func (m *starMatcher) storeSkip(x matchContext, s string) {
+	// With a single ASCII separator, probe nearby literal matches
+	// before scanning the entire remaining path for the separator.
+	// Repeated retries would otherwise rescan the same long suffix.
+	const probe = 128
+	if len(m.Sep) == 1 && m.Sep[0] < utf8.RuneSelf && len(s) > probe {
+		if j := strings.Index(s[1:min(probe+len(m.Next), len(s))], m.Next); j >= 0 {
+			// The literal itself may start with or contain a separator.
+			if m.reach(s[:1+j]) == 1+j {
+				x.storeStar(1+j, false)
+			}
+			return
+		}
+	}
 	reach := m.reach(s)
-	// Look for the occurrences starting within the star's reach; the
-	// literal itself may extend past it (it may contain the separators).
-	// Note that a valid UTF-8 literal can not match at a mid-rune
-	// position, so the one-byte skip below is rune-safe.
 	end := min(reach+len(m.Next), len(s))
 	j := strings.Index(s[1:end], m.Next)
 	if j < 0 || 1+j > reach {
